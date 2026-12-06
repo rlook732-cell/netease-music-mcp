@@ -236,6 +236,15 @@ body {
     <button onclick="doSearch()">搜</button>
   </div>
 
+  <div style="margin:-16px 0 24px;padding:12px 14px;background:var(--card);border:1px solid rgba(255,255,255,0.08);border-radius:14px;">
+    <div style="font-size:0.75rem;color:var(--dim);margin-bottom:8px;">首次使用：填入 Render 的 AUTH_TOKEN</div>
+    <div style="display:flex;gap:8px;">
+      <input id="apiTokenInput" type="password" autocomplete="off" placeholder="貼上 AUTH_TOKEN" style="min-width:0;flex:1;background:#0f0d14;border:1px solid rgba(255,255,255,0.1);border-radius:10px;padding:10px;color:var(--text);font-size:0.85rem;">
+      <button onclick="saveApiToken()" style="background:var(--accent);border:0;border-radius:10px;padding:0 14px;color:white;font-weight:600;">保存</button>
+    </div>
+    <div id="apiTokenStatus" style="font-size:0.7rem;color:var(--dim);margin-top:7px;">Token 只保存在目前瀏覽器，不會寫入 GitHub。</div>
+  </div>
+
   <div id="searchResults" class="demo-results"></div>
 
   <div id="nowPlayingCard" style="margin-bottom:24px;display:none;"></div>
@@ -347,13 +356,27 @@ body {
 </div>
 
 <script>
-// ── Config ── Edit these to match your setup
-const API_BASE = 'http://localhost:3457';
-const AUTH_TOKEN = 'changeme';
+// ── Config ── Cloud API; token is entered by the user and kept in this browser only.
+const API_BASE = 'https://netease-player-api.onrender.com';
+var AUTH_TOKEN = '';
+try { AUTH_TOKEN = localStorage.getItem('netease_music_api_token') || ''; } catch (e) {}
 
 function apiHeaders() {
   return { 'Authorization': 'Bearer ' + AUTH_TOKEN, 'Content-Type': 'application/json' };
 }
+
+window.saveApiToken = function() {
+  var input = document.getElementById('apiTokenInput');
+  var value = input ? input.value.trim() : '';
+  if (!value) {
+    alert('请先输入 Render 上设置的 AUTH_TOKEN。');
+    return;
+  }
+  AUTH_TOKEN = value;
+  try { localStorage.setItem('netease_music_api_token', value); } catch (e) {}
+  var status = document.getElementById('apiTokenStatus');
+  if (status) status.textContent = '已保存到此浏览器，可以开始搜歌了。';
+};
 
 // ── Player State ──
 var _lp = { id: null, name: '', artist: '', pic: '', lines: [], tlines: [], elapsed: 0, playing: false, timer: null, activeIdx: -1 };

@@ -1,36 +1,66 @@
-const { song_url_v1, search, song_detail } = require('NeteaseCloudMusicApi');
-const http = require('http');
-const url = require('url');
 
-const COOKIE = require('fs').readFileSync('/root/mcp-server/netease_cookie.txt','utf8').trim();
+'use strict';
+
+const http = require('http');
+const { URL } = require('url');
+const { song_url_v1, search } = require('NeteaseCloudMusicApi');
+
+const PORT = Number(process.env.PORT || process.env.NETEASE_PORT || 3460);
+const HOST = '0.0.0.0';
+const COOKIE = process.env.NETEASE_COOKIE || '';
+
+function send(res, status, body) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  });
+  res.end(JSON.stringify(body));
+}
 
 const server = http.createServer(async (req, res) => {
-  const parsed = url.parse(req.url, true);
-  const path = parsed.pathname;
-  const q = parsed.query;
+  if (req.method === 'OPTIONS') return send(res, 204, {});
+  if (req.method !== 'GET') return send(res, 405, { error: 'Method not allowed' });
 
-  res.setHeader('Content-Type', 'application/json');
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  let parsed;
+  try {
+    parsed = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  } catch {
+    return send(res, 400, { error: 'Invalid URL' });
+  }
 
   try {
-    if (path === '/song_url') {
-      const id = parseInt(q.id);
-      const result = await song_url_v1({ id, level: 'standard', cookie: COOKIE });
-      const data = result.body.data?.[0];
-      let songUrl = data?.url || null;
-    if (songUrl) songUrl = songUrl.replace(/^http:\/\//, 'https://');
-    res.end(JSON.stringify({ url: songUrl, code: data?.code }));
-    } else if (path === '/search') {
-      const result = await search({ keywords: q.q, limit: 5, cookie: COOKIE });
-      const songs = result.body.result?.songs || [];
-      res.end(JSON.stringify({ songs }));
-    } else {
-      res.end(JSON.stringify({ ok: true }));
+    if (parsed.pathname === '/health' || parsed.pathname === '/') {
+      return send(res, 200, { ok: true, service: 'netease-proxy' });
     }
-  } catch(e) {
-    res.statusCode = 500;
-    res.end(JSON.stringify({ error: e.message }));
+
+    if (parsed.pathname === '/song_url') {
+      const id = Number.parseInt(parsed.searchParams.get('id'), 10);
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        return send(res, 400, { error: 'A valid song id is required' });
+      }
+      const result = await song_url_v1({ id, level: 'standard', cookie: COOKIE });
+      const data = result?.body?.data?.[0];
+      let songUrl = data?.url || null;
+      if (songUrl) songUrl = songUrl.replace(/^http:\/\//i, 'https://');
+      return send(res, 200, { url: songUrl, code: data?.code ?? null });
+    }
+
+    if (parsed.pathname === '/search') {
+      const q = (parsed.searchParams.get('q') || '').trim();
+      if (!q) return send(res, 400, { error: 'Search keyword is required' });
+      const result = await search({ keywords: q, limit: 5, cookie: COOKIE });
+      return send(res, 200, { songs: result?.body?.result?.songs || [] });
+    }
+
+    return send(res, 404, { error: 'Not found' });
+  } catch (error) {
+    console.error(error);
+    return send(res, 502, { error: 'NetEase upstream request failed' });
   }
 });
 
-server.listen(3460, '127.0.0.1', () => console.log('netease-api on :3460'));
+server.listen(PORT, HOST, () => {
+  console.log(`netease-proxy listening on ${HOST}:${PORT}`);
+});

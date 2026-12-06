@@ -430,39 +430,25 @@ function showOfficialSongFallback(id, name, message) {
   if (!box) return;
   box.innerHTML = '';
   var wrap = document.createElement('div');
-  wrap.style.cssText = 'text-align:center;color:rgba(255,255,255,0.72);padding:18px 14px;line-height:1.8;';
+  wrap.style.cssText = 'text-align:center;color:rgba(255,255,255,0.72);padding:24px 14px;line-height:1.8;';
   var note = document.createElement('div');
   note.textContent = message;
-  note.style.marginBottom = '14px';
-
-  var embedTitle = document.createElement('div');
-  embedTitle.textContent = '试试网易云官方嵌入播放器';
-  embedTitle.style.cssText = 'font-size:0.9rem;font-weight:600;margin:8px 0 10px;';
-
-  var frame = document.createElement('iframe');
-  frame.src = 'https://music.163.com/outchain/player?type=2&id=' + encodeURIComponent(String(id)) + '&auto=0&height=66';
-  frame.title = '网易云音乐官方播放器：' + (name || '歌曲');
-  frame.loading = 'lazy';
-  frame.referrerPolicy = 'strict-origin-when-cross-origin';
-  frame.allow = 'autoplay';
-  frame.style.cssText = 'display:block;width:100%;max-width:330px;height:86px;border:0;border-radius:10px;background:#fff;margin:0 auto 16px;';
-
-  var embedHint = document.createElement('div');
-  embedHint.textContent = '如果这里无法加载或提示版权限制，请使用下面的官方歌曲页面。';
-  embedHint.style.cssText = 'font-size:0.75rem;color:rgba(255,255,255,0.48);margin-bottom:12px;';
+  note.style.marginBottom = '18px';
 
   var link = document.createElement('a');
   link.href = 'https://music.163.com/#/song?id=' + encodeURIComponent(String(id));
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
   link.textContent = '在网易云音乐官方页面打开「' + (name || '这首歌') + '」';
-  link.style.cssText = 'display:inline-block;padding:10px 16px;border-radius:22px;background:#9b7fe8;color:white;text-decoration:none;font-size:0.85rem;font-weight:600;';
+  link.style.cssText = 'display:inline-block;padding:11px 18px;border-radius:22px;background:#9b7fe8;color:white;text-decoration:none;font-size:0.88rem;font-weight:600;';
+
+  var hint = document.createElement('div');
+  hint.textContent = '网页暂时无法获取播放音源；你仍可在网易云官方页面或 App 收听。';
+  hint.style.cssText = 'font-size:0.75rem;color:rgba(255,255,255,0.45);margin-top:14px;';
 
   wrap.appendChild(note);
-  wrap.appendChild(embedTitle);
-  wrap.appendChild(frame);
-  wrap.appendChild(embedHint);
   wrap.appendChild(link);
+  wrap.appendChild(hint);
   box.appendChild(wrap);
 }
 

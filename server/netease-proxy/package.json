@@ -1,14 +1,13 @@
+
 {
   "name": "netease-api",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "NetEase Cloud Music proxy service",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js"
   },
-  "keywords": [],
-  "author": "",
-  "license": "SEE LICENSE IN ../../LICENSE",
   "dependencies": {
     "NeteaseCloudMusicApi": "^4.32.0"
   }

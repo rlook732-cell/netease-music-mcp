@@ -425,6 +425,26 @@ async function playSong(song) {
   openLyricPlayer(song.id, song.name, song.artist, song.pic, song.play_url || '');
 }
 
+function showOfficialSongFallback(id, name, message) {
+  var box = document.getElementById('lpLyricsInner');
+  if (!box) return;
+  box.innerHTML = '';
+  var wrap = document.createElement('div');
+  wrap.style.cssText = 'text-align:center;color:rgba(255,255,255,0.62);padding:28px 18px;line-height:1.8;';
+  var note = document.createElement('div');
+  note.textContent = message;
+  note.style.marginBottom = '16px';
+  var link = document.createElement('a');
+  link.href = 'https://music.163.com/#/song?id=' + encodeURIComponent(String(id));
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  link.textContent = '在网易云音乐官方页面打开「' + (name || '这首歌') + '」';
+  link.style.cssText = 'display:inline-block;padding:10px 16px;border-radius:22px;background:#9b7fe8;color:white;text-decoration:none;font-size:0.85rem;font-weight:600;';
+  wrap.appendChild(note);
+  wrap.appendChild(link);
+  box.appendChild(wrap);
+}
+
 // ── Lyric Player ──
 window.openLyricPlayer = async function(id, name, artist, pic, playUrl) {
   _lpGen++;
@@ -471,10 +491,17 @@ window.openLyricPlayer = async function(id, name, artist, pic, playUrl) {
   } catch(e) {}
 
   if (myGen !== _lpGen) return;
-  if (!freshUrl) { document.getElementById('lpLyricsInner').innerHTML = '<div style="text-align:center;color:rgba(255,255,255,0.3);padding:40px;">无法获取播放链接</div>'; return; }
+  if (!freshUrl) {
+    showOfficialSongFallback(id, name, '网易云暂时没有提供可用的播放链接（可能是 -460 网络风控）。歌词仍可查看，你可以跳转到官方歌曲页面播放。');
+    return;
+  }
 
   var audio = new Audio(API_BASE + '/api/music/proxy?url=' + encodeURIComponent(freshUrl));
   window._lpAudio = audio;
+  audio.addEventListener('error', function() {
+    if (myGen !== _lpGen) return;
+    showOfficialSongFallback(id, name, '音源代理播放失败。你可以改用网易云官方页面播放。');
+  });
   audio.addEventListener('ended', function() { if (window._lpAudio === audio) _lpAutoNext(); });
   audio.oncanplay = function() {
     if (myGen !== _lpGen) { audio.pause(); return; }

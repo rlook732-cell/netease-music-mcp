@@ -3,7 +3,7 @@
 
 const http = require('http');
 const { URL } = require('url');
-const { song_url_v1, search } = require('NeteaseCloudMusicApi');
+const { song_url_v1, song_url, search } = require('NeteaseCloudMusicApi');
 
 const PORT = Number(process.env.PORT || process.env.NETEASE_PORT || 3460);
 const HOST = '0.0.0.0';
@@ -40,11 +40,21 @@ const server = http.createServer(async (req, res) => {
       if (!Number.isSafeInteger(id) || id <= 0) {
         return send(res, 400, { error: 'A valid song id is required' });
       }
-      const result = await song_url_v1({ id, level: 'standard', cookie: COOKIE });
-      const data = result?.body?.data?.[0];
+      // Try the newer endpoint first, then fall back to the legacy endpoint.
+      let result = await song_url_v1({ id, level: 'standard', cookie: COOKIE });
+      let data = result?.body?.data?.[0] || result?.data?.[0] || null;
       let songUrl = data?.url || null;
+      let code = data?.code ?? result?.body?.code ?? result?.code ?? null;
+
+      if (!songUrl) {
+        result = await song_url({ id, cookie: COOKIE });
+        data = result?.body?.data?.[0] || result?.data?.[0] || null;
+        songUrl = data?.url || null;
+        code = data?.code ?? result?.body?.code ?? result?.code ?? code;
+      }
+
       if (songUrl) songUrl = songUrl.replace(/^http:\/\//i, 'https://');
-      return send(res, 200, { url: songUrl, code: data?.code ?? null });
+      return send(res, 200, { url: songUrl, code });
     }
 
     if (parsed.pathname === '/search') {
